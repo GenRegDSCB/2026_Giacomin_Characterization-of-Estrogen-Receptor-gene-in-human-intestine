@@ -12,8 +12,9 @@ library(Seurat)
 validation_epithelial <- read_h5ad(file.path(path, "epi_log_counts02_v2.h5ad"))
 
 metadata <- validation_epithelial$obs
-x <- validation$X
-
+x <- validation_epithelial$X
+colnames(x) <- rownames(validation_epithelial$var) 
+rownames(x) <- rownames(validation_epithelial$obs)
 counts <- x[, c("ESR1", "ESR2")]
 write.table (counts, "counts_epithelial.tsv", sep = "\t", quote = F)
 counts <- read.delim (file.path(path, "counts_epithelial.tsv"))
@@ -39,7 +40,9 @@ metadata <- rownames_to_column(metadata, "cellID")
 metadata$category <- "mesenchymal"
 metadata$category <- factor(metadata$category)
 
-x <- validation$X
+x <- validation_mesenchymal$X
+colnames(x) <- rownames(validation_mesenchymal$var) 
+rownames(x) <- rownames(validation_mesenchymal$obs) 
 counts <- x[, c("ESR1", "ESR2")]
 write.table (counts, "counts_mesenchymal.tsv", sep = "\t", quote = F)
 counts <- read.delim (file.path(path, "counts_mesenchymal.tsv"))
@@ -62,7 +65,9 @@ metadata <- rownames_to_column(metadata, "cellID")
 metadata$category <- "myeloid"
 metadata$category <- factor(metadata$category)
 
-x <- validation$X
+x <- validation_myeloid$X
+colnames(x) <- rownames(validation_myeloid$var) 
+rownames(x) <- rownames(validation_myeloid$obs)
 counts <- x[, c("ESR1", "ESR2")]
 write.table (counts, "counts_myeloid.tsv", sep = "\t", quote = F)
 counts <- read.delim (file.path(path, "counts_myeloid.tsv"))
@@ -85,8 +90,9 @@ metadata <- rownames_to_column(metadata, "cellID")
 metadata$category <- "Bcell"
 metadata$category <- factor(metadata$category)
 
-x <- validation$X
-counts <- x[, c("ESR1", "ESR2")]
+x <- validation_Bcell$X
+colnames(x) <- rownames(validation_Bcell$var) 
+rownames(x) <- rownames(validation_Bcell$obs)
 write.table (counts, "counts_Bcell.tsv", sep = "\t", quote = F)
 counts <- read.delim (file.path(path, "counts_Bcell.tsv"))
 counts <- rownames_to_column (counts, "cellID")
@@ -108,7 +114,9 @@ metadata <- rownames_to_column(metadata, "cellID")
 metadata$category <- "Tcell"
 metadata$category <- factor(metadata$category)
 
-x <- validation$X
+x <- validation_Tcell$X
+colnames(x) <- rownames(validation_Tcell$var) 
+rownames(x) <- rownames(validation_Tcell$obs)
 counts <- x[, c("ESR1", "ESR2")]
 write.table (counts, "counts_Tcell.tsv", sep = "\t", quote = F)
 counts <- read.delim (file.path(path, "counts_Tcell.tsv"))
