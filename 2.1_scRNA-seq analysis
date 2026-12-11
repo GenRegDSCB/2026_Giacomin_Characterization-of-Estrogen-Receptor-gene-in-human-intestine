@@ -73,10 +73,64 @@ Tcell$gene <- factor(Tcell$gene)
 Tcell$lineage <- "T cell"
 Tcell$lineage <- factor(Tcell$lineage)
 
-# total analysis ====
-epithelial <- read.delim(file.path(path_epithelial, "epithelial lineage.tsv"))
-mesenchymal <- read.delim(file.path(path_mesenchymal, "mesenchymal lineage.tsv"))
+## Load and processing of Epithelial scRNA seq data ====
+epi_si.data <- readRDS (file.path(path, "23_Healthy_Pan-GI_atlas_Epi_SI_AP_20241119.rds"))
 
+epi_si <- epi_si.data[["RNA"]]$data
+epi_si <- epi_si [c("ENSG00000091831", "ENSG00000140009"),]
+epi_si <- as.matrix(epi_si)
+
+metadata_si <- epi_si.data@meta.data[c("cell_type", "disease", "sex", "tissue", "development_stage", "organ_groups")]
+metadata_si <- rownames_to_column(metadata_si, "cellID")
+
+epi_li.data <- readRDS (file.path(path, "28_Healthy_Pan-GI_atlas_Epi_LI_AP_20241119.rds"))
+
+epi_li <- epi_li.data[["RNA"]]$data
+epi_li <- epi_li [c("ENSG00000091831", "ENSG00000140009"),]
+epi_li <- as.matrix(epi_li)
+
+metadata_li <- epi_li.data@meta.data[c("cell_type", "disease", "sex", "tissue", "development_stage", "organ_groups")]
+metadata_li <- rownames_to_column(metadata_li, "cellID")
+
+epithelial <- rbind(t(epi_si), t(epi_li))
+write.table(epithelial, file.path(path, "epithelial lineage.tsv"), sep = "\t", quote = F)
+
+metadata <- rbind(metadata_si, metadata_li)
+write.table(metadata, file.path(path, "epi_metadata.tsv"), sep = "\t", quote = F)
+
+epithelial <- read.delim(file.path(path, "epithelial lineage.tsv"), row.names = 1)
+colnames(epithelial) <- c("ESR1", "ESR2")
+epithelial <- rownames_to_column(epithelial, "cellID")
+
+epithelial <- merge(epithelial, metadata, by = "cellID")
+epithelial <- pivot_longer(epithelial, cols = c("ESR1", "ESR2"), names_to = "gene", values_to = "expression")
+epithelial$gene <- factor(epithelial$gene)
+epithelial$lineage <- "Epithelial"
+epithelial$lineage <- factor(epithelial$lineage)
+
+## Load and processing of Mesenchymal scRNA seq data ====
+mes.data <- readRDS (file.path(path, "14_Healthy_Pan-GI_atlas_Mes_AP_20241119.rds"))
+
+mesenchymal <- mes.data[["RNA"]]$data
+mesenchymal <- mesenchymal [c("ENSG00000091831", "ENSG00000140009"),]
+mesenchymal <- as.matrix(mesenchymal)
+write.table(t(mesenchymal), file.path(path, "mesenchymal lineage.tsv"), sep = "\t", quote = F)
+
+metadata <- mes.data@meta.data[c("cell_type", "disease", "sex", "tissue", "development_stage", "organ_groups")]
+metadata <- rownames_to_column(metadata, "cellID")
+write.table(metadata, file.path(path, "mes_metadata.tsv"), sep = "\t", quote = F)
+
+mesenchymal <- read.delim(file.path(path, "mesenchymal lineage.tsv"), row.names = 1)
+colnames(mesenchymal) <- c("ESR1", "ESR2")
+mesenchymal <- rownames_to_column(mesenchymal, "cellID")
+
+mesenchymal <- merge(mesenchymal, metadata, by = "cellID")
+mesenchymal <- pivot_longer(mesenchymal, cols = c("ESR1", "ESR2"), names_to = "gene", values_to = "expression")
+mesenchymal$gene <- factor(mesenchymal$gene)
+mesenchymal$lineage <- "Mesenchymal"
+mesenchymal$lineage <- factor(mesenchymal$lineage)
+
+# total analysis ====
 epithelial$lineage <- as.character(epithelial$lineage)
 epithelial$lineage <- "Epithelium"
 epithelial$lineage <- factor(epithelial$lineage)
