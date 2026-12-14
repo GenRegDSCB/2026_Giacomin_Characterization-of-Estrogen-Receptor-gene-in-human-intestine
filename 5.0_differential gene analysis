@@ -124,7 +124,7 @@ Heatmap(t,
         clustering_method_rows = "ward.D2",
         clustering_method_columns = "ward.D2")
 
-# Enrichment analysis and GISEA analysis ====
+# Enrichment analysis and GISEA analysis IgA ====
 library(enrichR)
 library(fgsea)
 library(msigdbr)
@@ -132,7 +132,7 @@ DEG <- rownames_to_column(DEG, "gene_symbols")
 library(writexl)
 write_xlsx (DEIgA, "DEIgA.xlsx")
 
-# vulcano plot ====
+# vulcano plot IgA====
 library (ggrepel)
 
 t <- DEIgA
@@ -173,7 +173,7 @@ vulcano_plot <- ggplot(t, aes(x = avg_log2FC, y = -log10(p_val_adj),col = diffex
 
 ggsave("volcano_plot.png", plot = vulcano_plot, width = 7, height = 6, dpi = 500)
 
-# Enrichr analysis ==== 
+# Enrichr analysis IgA ==== 
 DEIgA2 <- DEIgA %>% filter(p_val_adj < 0.05)
 DEIgA2$diffexpressed[DEIgA2$avg_log2FC > 0] <- "UP"
 DEIgA2$diffexpressed[DEIgA2$avg_log2FC < 0] <- "DOWN"
@@ -265,7 +265,7 @@ ggplot(plot, aes(GeneRatio, Term))+
   )
   
 
-# Gisea analysis ==== 
+# Gsea analysis IgA==== 
 a <- msigdbr_collections(db_species = "HS")
 
 gsets <- msigdbr(species = "Homo sapiens", 
@@ -275,10 +275,10 @@ gsets <- msigdbr(species = "Homo sapiens",
 gsets <- gsets %>%
   split(x = .$gene_symbol, f = .$gs_name)
 
-DEIgA <- subset(DEIgA, !(gene_symbols)%in% c("ESR1", "ESR2"))
-DEIgA <- arrange(DEIgA, avg_log2FC)
-ranks <- sort (DEIgA$avg_log2FC, decreasing = T)
-names(ranks) <- DEIgA$gene_symbol
+DEIgA_gsea <- subset(DEIgA, !(gene_symbols) %in% c("ESR1", "ESR2")) 
+DEIgA_gsea <- arrange(DEIgA_gsea, avg_log2FC) 
+ranks <- sort(DEIgA_gsea$avg_log2FC, decreasing = TRUE) 
+names(ranks) <- DEIgA_gsea$gene_symbol 
 
 GSEA <- fgsea(pathways = gsets, 
                 stats = ranks,
@@ -293,7 +293,7 @@ topPathwaysDown <- GSEA[NES < 0][head(order(padj), n = 5), pathway]
 topPathways <- c(topPathwaysUp, rev(topPathwaysDown))
 plotGseaTable(gsets[topPathways], ranks, GSEA,gseaParam = 0.5)
 
-##Dotplot ====
+##Dotplot IgA ====
 library(stringr)
 
 GSEA_plot <- GSEA %>%
@@ -323,7 +323,7 @@ ggplot(GSEA_plot, aes(x = NES, y = pathway)) +
     title = "GSEA Pathway Erichment Analysis"
   )
 
-## up regulated genes ====
+## up regulated genes IgA====
 up <- arrange(up, avg_log2FC)
 rank <- sort (up$avg_log2FC, decreasing = T)
 names(rank) <- up$gene_symbol
@@ -335,7 +335,7 @@ upGSEA <- fgsea(pathways = gsets,
                 scoreType = "pos"
 )
 
-## down regulated genes ====
+## down regulated genes IgA====
 down <- arrange(down, avg_log2FC)
 rankd <- sort (down$avg_log2FC, decreasing = T)
 names(rankd) <- down$gene_symbol
@@ -347,5 +347,955 @@ downGSEA <- fgsea(pathways = gsets,
                 scoreType = "neg"
 )
 
+
+
+# IgG  ====
+write_xlsx(DEIgG, "DEIgG.xlsx")
+
+## Volcano plot IgG ====
+t <- DEIgG
+t <- subset(t, !(gene_symbols %in% c("ESR1", "ESR2")))
+t$diffexpressed <- "NO"
+t$diffexpressed[t$avg_log2FC > 0 & t$p_val_adj < 0.05] <- "UP"
+t$diffexpressed[t$avg_log2FC < 0 & t$p_val_adj < 0.05] <- "DOWN"
+t$log10 <- (-log10(t$p_val_adj))
+
+vulcano_plot_IgG <- ggplot(t, aes(x = avg_log2FC, y = -log10(p_val_adj), col = diffexpressed)) +
+  geom_vline(xintercept = 0, col = "gray", linetype = 'dashed') +
+  geom_hline(yintercept = -log10(0.05), col = "gray", linetype = 'dashed') + 
+  geom_point(size = 2) +
+  geom_text_repel(
+    data = t %>% filter(diffexpressed != "NO") %>% arrange(p_val_adj) %>% head(15),
+    aes(label = gene_symbols),          
+    color = "black",
+    size = 4,
+    max.overlaps = Inf,            
+    box.padding = 0.4,
+    segment.color = "gray50"
+  ) +
+  scale_color_manual(values = c("blue", "grey", "red"),
+                     labels = c("Downregulated", 
+                                "No-significance",
+                                "Upregulated")) +
+  theme_bw() +
+  labs(
+    title = "IgG Plasma Cells",
+    x = "Log2FC",
+    y = "-Log10 (Pvalue adj)",
+    col = "Differentially Expressed Genes"
+  ) +
+  theme(
+    axis.title = element_text(size = 12),
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 12)
+  )
+
+ggsave("volcano_plot_IgG.png", plot = vulcano_plot_IgG, width = 7, height = 6, dpi = 500)
+print(vulcano_plot_IgG)
+
+## Enrichr analysis IgG ==== 
+DEIgG2 <- DEIgG %>% filter(p_val_adj < 0.05)
+DEIgG2$diffexpressed[DEIgG2$avg_log2FC > 0] <- "UP"
+DEIgG2$diffexpressed[DEIgG2$avg_log2FC < 0] <- "DOWN"
+
+up_IgG <- subset(DEIgG2, DEIgG2$diffexpressed == "UP")
+down_IgG <- subset(DEIgG2, DEIgG2$diffexpressed == "DOWN")
+
+write.csv(up_IgG, "up_genes_IgG.csv")
+writexl::write_xlsx(up_IgG, "up_genes_IgG.xlsx")
+write.csv(down_IgG, "down_genes_IgG.csv")
+writexl::write_xlsx(down_IgG, "down_genes_IgG.xlsx")
+
+setEnrichrSite("Enrichr")
+
+dbs <- c("ChEA_2022", "TRRUST_Transcription_Factors_2019", "ENCODE_and_ChEA_Consensus_TFs_from_ChIP-X", "GO_Biological_Process_2026", "miRTarBase_2017")
+
+IgGup <- up_IgG$gene_symbols
+enrichup_IgG <- enrichr(IgGup, dbs)
+write_xlsx(enrichup_IgG, "enrichupIgG.xlsx")
+
+IgGdown <- down_IgG$gene_symbols
+enrichdown_IgG <- enrichr(IgGdown, dbs)
+write_xlsx(enrichdown_IgG, "enrichdownIgG.xlsx")
+
+IgG_all <- DEIgG2$gene_symbols
+enrich_IgG <- enrichr(IgG_all, dbs)
+
+## Dotplot IgG ====
+plotup_IgG <- enrichup_IgG[["GO_Biological_Process_2026"]]
+
+plotup_IgG <- plotup_IgG %>% 
+  arrange(Adjusted.P.value) %>% 
+  slice_head(n = 10) %>%
+  separate(Overlap, into = c("Count", "Total"), sep = "/", convert = TRUE) %>%
+  mutate(
+    GeneRatio  = Count / Total,
+    neglog10p  = -log10(`Adjusted.P.value`),
+    Term       = factor(Term, levels = rev(Term)) 
+  )
+
+plotdown_IgG <- enrichdown_IgG[["GO_Biological_Process_2026"]]
+
+plotdown_IgG <- plotdown_IgG %>% 
+  arrange(Adjusted.P.value) %>% 
+  slice_head(n = 10) %>%
+  separate(Overlap, into = c("Count", "Total"), sep = "/", convert = TRUE) %>%
+  mutate(
+    GeneRatio  = Count / Total,
+    neglog10p  = -log10(`Adjusted.P.value`),
+    Term       = factor(Term, levels = rev(Term)) 
+  )
+
+plotup_IgG$status <- "Upregulated genes"
+plotdown_IgG$status <- "Downregulated genes"
+plot_IgG <- rbind(plotup_IgG, plotdown_IgG)
+plot_IgG$status <- factor(plot_IgG$status, levels = c("Upregulated genes", "Downregulated genes"))
+
+plot_IgG <- plot_IgG %>%
+  mutate(Term = gsub("\\s*\\([^()]*\\)$", "", Term))
+
+plot_IgG <- plot_IgG %>%
+  arrange(
+    factor(status,
+           levels = c("Downregulated genes", "Upregulated genes")),
+    neglog10p
+  ) %>%
+  mutate(
+    Term = factor(Term, levels = unique(Term))
+  ) 
+
+go_plot_IgG <- ggplot(plot_IgG, aes(GeneRatio, Term)) +
+  geom_point(aes(size = Count,
+                 color = neglog10p)) +
+  scale_color_viridis_c(option = "plasma", 
+                        direction = -1, 
+                        name = "-log10(Adjusted P.value)") +
+  scale_size_continuous(name = "Count",
+                        range = c(3, 9)) +
+  facet_wrap(vars(status)) +
+  labs(
+    x = "Gene Ratio",
+    y = NULL,
+    title = "GO Enrichment analysis - IgG"
+  ) +
+  theme_bw(base_size = 12) + 
+  theme(
+    axis.text.y = element_text(size = 12)
+  )
+
+ggsave("GO_dotplot_IgG.png", plot = go_plot_IgG, width = 9, height = 4.5, dpi = 300)
+print(go_plot_IgG)
+
+## GSEA analysis IgG ==== 
+gsets <- msigdbr(species = "Homo sapiens", 
+                 collection = "C5", 
+                 subcollection = "GO:BP"
+)
+gsets <- gsets %>%
+  split(x = .$gene_symbol, f = .$gs_name)
+
+DEIgG_gsea <- subset(DEIgG, !(gene_symbols %in% c("ESR1", "ESR2")))
+DEIgG_gsea <- arrange(DEIgG_gsea, desc(avg_log2FC))
+ranks_IgG <- DEIgG_gsea$avg_log2FC
+names(ranks_IgG) <- DEIgG_gsea$gene_symbols
+
+GSEA_IgG <- fgsea(pathways = gsets, 
+                  stats = ranks_IgG,
+                  minSize = 10,
+                  maxSize = 500
+)
+library(data.table)
+fwrite(GSEA_IgG, file = "GSEA_IgG.tsv", sep = "\t", sep2 = c(" ", " ", " "))
+
+topPathwaysUp <- GSEA_IgG[NES > 0][head(order(padj), n = 5), pathway]
+topPathwaysDown <- GSEA_IgG[NES < 0][head(order(padj), n = 5), pathway]
+topPathways <- c(topPathwaysUp, rev(topPathwaysDown))
+plotGseaTable(gsets[topPathways], ranks_IgG, GSEA_IgG, gseaParam = 0.5)
+
+## Dotplot IgG ====
+library(stringr)
+
+GSEA_plot_IgG <- GSEA_IgG %>%
+  filter(padj < 0.05) %>%
+  arrange(padj) %>%
+  slice_head(n = 15)
+
+GSEA_plot_IgG <- GSEA_plot_IgG %>% 
+  mutate(pathway = gsub("^GOBP_", " ", pathway)) %>%
+  mutate(pathway = gsub("_", " ", pathway)) %>%
+  mutate(pathway = str_to_sentence(pathway))
+
+GSEA_plot_IgG <- GSEA_plot_IgG %>%
+  mutate(pathway = factor(pathway, levels = pathway[order(NES)]))
+
+gsea_dot_IgG <- ggplot(GSEA_plot_IgG, aes(x = NES, y = pathway)) +
+  geom_point(aes(size = size, color = -log10(padj))) +
+  scale_color_viridis_c(option = "plasma", direction = -1, name = "Adjusted P-value") +
+  scale_size_continuous(name = "Gene set size", range = c(2, 8)) +
+  theme_bw(base_size = 12) +
+  theme(
+    axis.text.y = element_text(size = 12)
+  ) +
+  labs(
+    x = "Normalized Enrichment Score (NES)",
+    y = NULL,
+    title = "GSEA Pathway Enrichment Analysis - IgG"
+  )
+
+ggsave("GSEA_dotplot_IgG.png", plot = gsea_dot_IgG, width = 9, height = 5, dpi = 300)
+print(gsea_dot_IgG)
+
+## Up-regulated genes IgG ====
+up_IgG <- up_IgG %>%
+  filter(!is.na(gene_symbols), gene_symbols != "") %>%
+  arrange(desc(avg_log2FC))
+
+rank_up_IgG <- setNames(up_IgG$avg_log2FC, up_IgG$gene_symbols)
+
+upGSEA_IgG <- fgsea(
+  pathways  = gsets,
+  stats     = rank_up_IgG,
+  minSize   = 10,
+  maxSize   = 500,
+  scoreType = "pos"
+)
+
+## Down-regulated genes IgG ====
+down_IgG <- down_IgG %>%
+  filter(!is.na(gene_symbols), gene_symbols != "") %>%
+  arrange(desc(avg_log2FC))
+
+rank_down_IgG <- setNames(down_IgG$avg_log2FC, down_IgG$gene_symbols)
+
+downGSEA_IgG <- fgsea(
+  pathways  = gsets,
+  stats     = rank_down_IgG,
+  minSize   = 10,
+  maxSize   = 500,
+  scoreType = "neg"
+)
+
+# IgM  ====
+
+write_xlsx(DEIgM, "DEIgM.xlsx")
+
+## Volcano plot IgM ====
+t <- DEIgM
+t <- subset(t, !(gene_symbols %in% c("ESR1", "ESR2")))
+t$diffexpressed <- "NO"
+t$diffexpressed[t$avg_log2FC > 0 & t$p_val_adj < 0.05] <- "UP"
+t$diffexpressed[t$avg_log2FC < 0 & t$p_val_adj < 0.05] <- "DOWN"
+t$log10 <- (-log10(t$p_val_adj))
+
+vulcano_plot_IgM <- ggplot(t, aes(x = avg_log2FC, y = -log10(p_val_adj), col = diffexpressed)) +
+  geom_vline(xintercept = 0, col = "gray", linetype = 'dashed') +
+  geom_hline(yintercept = -log10(0.05), col = "gray", linetype = 'dashed') + 
+  geom_point(size = 2) +
+  geom_text_repel(
+    data = t %>% filter(diffexpressed != "NO") %>% arrange(p_val_adj) %>% head(15),
+    aes(label = gene_symbols),          
+    color = "black",
+    size = 4,
+    max.overlaps = Inf,            
+    box.padding = 0.4,
+    segment.color = "gray50"
+  ) +
+  scale_color_manual(values = c("blue", "grey", "red"),
+                     labels = c("Downregulated", 
+                                "No-significance",
+                                "Upregulated")) +
+  theme_bw() +
+  labs(
+    title = "IgM Plasma Cells",
+    x = "Log2FC",
+    y = "-Log10 (Pvalue adj)",
+    col = "Differentially Expressed Genes"
+  ) +
+  theme(
+    axis.title = element_text(size = 12),
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 12)
+  )
+
+ggsave("volcano_plot_IgM.png", plot = vulcano_plot_IgM, width = 7, height = 6, dpi = 500)
+print(vulcano_plot_IgM)
+
+## Enrichr analysis IgM ==== 
+DEIgM2 <- DEIgM %>% filter(p_val_adj < 0.05)
+DEIgM2$diffexpressed[DEIgM2$avg_log2FC > 0] <- "UP"
+DEIgM2$diffexpressed[DEIgM2$avg_log2FC < 0] <- "DOWN"
+
+up_IgM <- subset(DEIgM2, DEIgM2$diffexpressed == "UP")
+down_IgM <- subset(DEIgM2, DEIgM2$diffexpressed == "DOWN")
+
+write.csv(up_IgM, "up_genes_IgM.csv")
+writexl::write_xlsx(up_IgM, "up_genes_IgM.xlsx")
+write.csv(down_IgM, "down_genes_IgM.csv")
+writexl::write_xlsx(down_IgM, "down_genes_IgM.xlsx")
+
+setEnrichrSite("Enrichr")
+dbs <- c("ChEA_2022", "TRRUST_Transcription_Factors_2019", "ENCODE_and_ChEA_Consensus_TFs_from_ChIP-X", "GO_Biological_Process_2026", "miRTarBase_2017")
+
+plot_IgM <- data.frame()
+
+if (nrow(up_IgM) > 0) {
+  IgMup <- up_IgM$gene_symbols
+  enrichup_IgM <- enrichr(IgMup, dbs)
+  write_xlsx(enrichup_IgM, "enrichupIgM.xlsx")
+  
+  plotup_IgM <- enrichup_IgM[["GO_Biological_Process_2026"]] %>% 
+    arrange(Adjusted.P.value) %>% 
+    slice_head(n = 10) %>%
+    separate(Overlap, into = c("Count", "Total"), sep = "/", convert = TRUE) %>%
+    mutate(
+      GeneRatio  = Count / Total,
+      neglog10p  = -log10(`Adjusted.P.value`),
+      Term       = factor(Term, levels = rev(Term)),
+      status     = "Upregulated genes"
+    )
+  plot_IgM <- rbind(plot_IgM, plotup_IgM)
+}
+
+if (nrow(down_IgM) > 0) {
+  IgMdown <- down_IgM$gene_symbols
+  enrichdown_IgM <- enrichr(IgMdown, dbs)
+  write_xlsx(enrichdown_IgM, "enrichdownIgM.xlsx")
+  
+  plotdown_IgM <- enrichdown_IgM[["GO_Biological_Process_2026"]] %>% 
+    arrange(Adjusted.P.value) %>% 
+    slice_head(n = 10) %>%
+    separate(Overlap, into = c("Count", "Total"), sep = "/", convert = TRUE) %>%
+    mutate(
+      GeneRatio  = Count / Total,
+      neglog10p  = -log10(`Adjusted.P.value`),
+      Term       = factor(Term, levels = rev(Term)),
+      status     = "Downregulated genes"
+    )
+  plot_IgM <- rbind(plot_IgM, plotdown_IgM)
+}
+
+if (nrow(DEIgM2) > 0) {
+  IgM_all <- DEIgM2$gene_symbols
+  enrich_IgM <- enrichr(IgM_all, dbs)
+}
+
+## Dotplot IgM ====
+if (nrow(plot_IgM) > 0) {
+  plot_IgM$status <- factor(plot_IgM$status, levels = c("Upregulated genes", "Downregulated genes"))
+  
+  plot_IgM <- plot_IgM %>%
+    mutate(Term = gsub("\\s*\\([^()]*\\)$", "", Term)) %>%
+    arrange(
+      factor(status, levels = c("Downregulated genes", "Upregulated genes")),
+      neglog10p
+    ) %>%
+    mutate(
+      Term = factor(Term, levels = unique(Term))
+    )
+  
+  go_plot_IgM <- ggplot(plot_IgM, aes(GeneRatio, Term)) +
+    geom_point(aes(size = Count,
+                   color = neglog10p)) +
+    scale_color_viridis_c(option = "plasma", 
+                          direction = -1, 
+                          name = "-log10(Adjusted P.value)") +
+    scale_size_continuous(name = "Count",
+                          range = c(3, 9)) +
+    facet_wrap(vars(status)) +
+    labs(
+      x = "Gene Ratio",
+      y = NULL,
+      title = "GO Enrichment analysis - IgM"
+    ) +
+    theme_bw(base_size = 12) + 
+    theme(
+      axis.text.y = element_text(size = 12)
+    )
+  
+  ggsave("GO_dotplot_IgM.png", plot = go_plot_IgM, width = 9, height = 4.5, dpi = 300)
+  print(go_plot_IgM)
+}
+
+## GSEA analysis IgM ==== 
+gsets <- msigdbr(species = "Homo sapiens", 
+                 collection = "C5", 
+                 subcollection = "GO:BP"
+)
+gsets <- gsets %>%
+  split(x = .$gene_symbol, f = .$gs_name)
+
+DEIgM_gsea <- subset(DEIgM, !(gene_symbols %in% c("ESR1", "ESR2")))
+DEIgM_gsea <- arrange(DEIgM_gsea, desc(avg_log2FC))
+ranks_IgM <- DEIgM_gsea$avg_log2FC
+names(ranks_IgM) <- DEIgM_gsea$gene_symbols
+
+GSEA_IgM <- fgsea(pathways = gsets, 
+                  stats = ranks_IgM,
+                  minSize = 10,
+                  maxSize = 500
+)
+library(data.table)
+fwrite(GSEA_IgM, file = "GSEA_IgM.tsv", sep = "\t", sep2 = c(" ", " ", " "))
+
+topPathwaysUp <- GSEA_IgM[NES > 0][head(order(padj), n = 5), pathway]
+topPathwaysDown <- GSEA_IgM[NES < 0][head(order(padj), n = 5), pathway]
+topPathways <- c(topPathwaysUp, rev(topPathwaysDown))
+plotGseaTable(gsets[topPathways], ranks_IgM, GSEA_IgM, gseaParam = 0.5)
+
+## Dotplot IgM ====
+library(stringr)
+
+GSEA_plot_IgM <- GSEA_IgM %>%
+  filter(padj < 0.05) %>%
+  arrange(padj) %>%
+  slice_head(n = 15) %>%
+  mutate(pathway = gsub("^GOBP_", " ", pathway)) %>%
+  mutate(pathway = gsub("_", " ", pathway)) %>%
+  mutate(pathway = str_to_sentence(pathway)) %>%
+  mutate(pathway = factor(pathway, levels = pathway[order(NES)]))
+
+gsea_dot_IgM <- ggplot(GSEA_plot_IgM, aes(x = NES, y = pathway)) +
+  geom_point(aes(size = size, color = -log10(padj))) +
+  scale_color_viridis_c(option = "plasma", direction = -1, name = "Adjusted P-value") +
+  scale_size_continuous(name = "Gene set size", range = c(2, 8)) +
+  theme_bw(base_size = 12) +
+  theme(
+    axis.text.y = element_text(size = 12)
+  ) +
+  labs(
+    x = "Normalized Enrichment Score (NES)",
+    y = NULL,
+    title = "GSEA Pathway Enrichment Analysis - IgM"
+  )
+
+ggsave("GSEA_dotplot_IgM.png", plot = gsea_dot_IgM, width = 9, height = 5, dpi = 300)
+print(gsea_dot_IgM)
+
+## up regulated genes IgM ====
+if (nrow(up_IgM) > 0) {
+  up_IgM <- arrange(up_IgM, desc(avg_log2FC))
+  rank_up_IgM <- up_IgM$avg_log2FC
+  names(rank_up_IgM) <- up_IgM$gene_symbols
+  
+  upGSEA_IgM <- fgsea(pathways = gsets, 
+                      stats = rank_up_IgM,
+                      minSize = 10,
+                      maxSize = 500,
+                      scoreType = "pos"
+  )
+}
+
+## down regulated genes IgM ====
+if (nrow(down_IgM) > 0) {
+  down_IgM <- arrange(down_IgM, desc(avg_log2FC))
+  rank_down_IgM <- down_IgM$avg_log2FC
+  names(rank_down_IgM) <- down_IgM$gene_symbols
+  
+  downGSEA_IgM <- fgsea(pathways = gsets, 
+                        stats = rank_down_IgM,
+                        minSize = 10,
+                        maxSize = 500,
+                        scoreType = "neg"
+  )
+}
+
+# Memory B cells ====
+
+write_xlsx(DEmemory, "DEmemory.xlsx")
+
+## Volcano plot Memory B ====
+t <- DEmemory
+t <- subset(t, !(gene_symbols %in% c("ESR1", "ESR2")))
+t$diffexpressed <- "NO"
+t$diffexpressed[t$avg_log2FC > 0 & t$p_val_adj < 0.05] <- "UP"
+t$diffexpressed[t$avg_log2FC < 0 & t$p_val_adj < 0.05] <- "DOWN"
+t$log10 <- (-log10(t$p_val_adj))
+
+vulcano_plot_memory <- ggplot(t, aes(x = avg_log2FC, y = -log10(p_val_adj), col = diffexpressed)) +
+  geom_vline(xintercept = 0, col = "gray", linetype = 'dashed') +
+  geom_hline(yintercept = -log10(0.05), col = "gray", linetype = 'dashed') + 
+  geom_point(size = 2) +
+  geom_text_repel(
+    data = t %>% filter(diffexpressed != "NO") %>% arrange(p_val_adj) %>% head(15),
+    aes(label = gene_symbols),          
+    color = "black",
+    size = 4,
+    max.overlaps = Inf,            
+    box.padding = 0.4,
+    segment.color = "gray50"
+  ) +
+  scale_color_manual(values = c("blue", "grey", "red"),
+                     labels = c("Downregulated", 
+                                "No-significance",
+                                "Upregulated")) +
+  theme_bw() +
+  labs(
+    title = "Memory B Cells",
+    x = "Log2FC",
+    y = "-Log10 (Pvalue adj)",
+    col = "Differentially Expressed Genes"
+  ) +
+  theme(
+    axis.title = element_text(size = 12),
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 12)
+  )
+
+ggsave("volcano_plot_memory.png", plot = vulcano_plot_memory, width = 7, height = 6, dpi = 500)
+print(vulcano_plot_memory)
+
+## Enrichr analysis Memory B ==== 
+DEmemory2 <- DEmemory %>% filter(p_val_adj < 0.05)
+DEmemory2$diffexpressed[DEmemory2$avg_log2FC > 0] <- "UP"
+DEmemory2$diffexpressed[DEmemory2$avg_log2FC < 0] <- "DOWN"
+
+up_memory <- subset(DEmemory2, DEmemory2$diffexpressed == "UP")
+down_memory <- subset(DEmemory2, DEmemory2$diffexpressed == "DOWN")
+
+write.csv(up_memory, "up_genes_memory.csv")
+writexl::write_xlsx(up_memory, "up_genes_memory.xlsx")
+write.csv(down_memory, "down_genes_memory.csv")
+writexl::write_xlsx(down_memory, "down_genes_memory.xlsx")
+
+setEnrichrSite("Enrichr")
+dbs <- c("ChEA_2022", "TRRUST_Transcription_Factors_2019", "ENCODE_and_ChEA_Consensus_TFs_from_ChIP-X", "GO_Biological_Process_2026", "miRTarBase_2017")
+
+plot_memory <- data.frame()
+
+if (nrow(up_memory) > 0) {
+  memoryup <- up_memory$gene_symbols
+  enrichup_memory <- enrichr(memoryup, dbs)
+  write_xlsx(enrichup_memory, "enrichupMemory.xlsx")
+  
+  plotup_memory <- enrichup_memory[["GO_Biological_Process_2026"]] %>% 
+    arrange(Adjusted.P.value) %>% 
+    slice_head(n = 10) %>%
+    separate(Overlap, into = c("Count", "Total"), sep = "/", convert = TRUE) %>%
+    mutate(
+      GeneRatio  = Count / Total,
+      neglog10p  = -log10(`Adjusted.P.value`),
+      Term       = factor(Term, levels = rev(Term)),
+      status     = "Upregulated genes"
+    )
+  plot_memory <- rbind(plot_memory, plotup_memory)
+}
+
+if (nrow(down_memory) > 0) {
+  memorydown <- down_memory$gene_symbols
+  enrichdown_memory <- enrichr(memorydown, dbs)
+  write_xlsx(enrichdown_memory, "enrichdownMemory.xlsx")
+  
+  plotdown_memory <- enrichdown_memory[["GO_Biological_Process_2026"]] %>% 
+    arrange(Adjusted.P.value) %>% 
+    slice_head(n = 10) %>%
+    separate(Overlap, into = c("Count", "Total"), sep = "/", convert = TRUE) %>%
+    mutate(
+      GeneRatio  = Count / Total,
+      neglog10p  = -log10(`Adjusted.P.value`),
+      Term       = factor(Term, levels = rev(Term)),
+      status     = "Downregulated genes"
+    )
+  plot_memory <- rbind(plot_memory, plotdown_memory)
+}
+
+if (nrow(DEmemory2) > 0) {
+  memory_all <- DEmemory2$gene_symbols
+  enrich_memory <- enrichr(memory_all, dbs)
+}
+
+## Dotplot Memory B ====
+if (nrow(plot_memory) > 0) {
+  plot_memory$status <- factor(plot_memory$status, levels = c("Upregulated genes", "Downregulated genes"))
+  
+  plot_memory <- plot_memory %>%
+    mutate(Term = gsub("\\s*\\([^()]*\\)$", "", Term)) %>%
+    arrange(
+      factor(status, levels = c("Downregulated genes", "Upregulated genes")),
+      neglog10p
+    ) %>%
+    mutate(
+      Term = factor(Term, levels = unique(Term))
+    )
+  
+  go_plot_memory <- ggplot(plot_memory, aes(GeneRatio, Term)) +
+    geom_point(aes(size = Count,
+                   color = neglog10p)) +
+    scale_color_viridis_c(option = "plasma", 
+                          direction = -1, 
+                          name = "-log10(Adjusted P.value)") +
+    scale_size_continuous(name = "Count",
+                          range = c(3, 9)) +
+    facet_wrap(vars(status)) +
+    labs(
+      x = "Gene Ratio",
+      y = NULL,
+      title = "GO Enrichment analysis - Memory B"
+    ) +
+    theme_bw(base_size = 12) + 
+    theme(
+      axis.text.y = element_text(size = 12)
+    )
+  
+  ggsave("GO_dotplot_memory.png", plot = go_plot_memory, width = 9, height = 4.5, dpi = 300)
+  print(go_plot_memory)
+}
+
+## GSEA analysis Memory B ==== 
+gsets <- msigdbr(species = "Homo sapiens", 
+                 collection = "C5", 
+                 subcollection = "GO:BP"
+)
+gsets <- gsets %>%
+  split(x = .$gene_symbol, f = .$gs_name)
+
+DEmemory_gsea <- subset(DEmemory, !(gene_symbols %in% c("ESR1", "ESR2")))
+DEmemory_gsea <- arrange(DEmemory_gsea, desc(avg_log2FC))
+ranks_memory <- DEmemory_gsea$avg_log2FC
+names(ranks_memory) <- DEmemory_gsea$gene_symbols
+
+GSEA_memory <- fgsea(pathways = gsets, 
+                     stats = ranks_memory,
+                     minSize = 10,
+                     maxSize = 500
+)
+library(data.table)
+fwrite(GSEA_memory, file = "GSEA_memory.tsv", sep = "\t", sep2 = c(" ", " ", " "))
+
+topPathwaysUp <- GSEA_memory[NES > 0][head(order(padj), n = 5), pathway]
+topPathwaysDown <- GSEA_memory[NES < 0][head(order(padj), n = 5), pathway]
+topPathways <- c(topPathwaysUp, rev(topPathwaysDown))
+plotGseaTable(gsets[topPathways], ranks_memory, GSEA_memory, gseaParam = 0.5)
+
+## Dotplot Memory B ====
+library(stringr)
+
+GSEA_plot_memory <- GSEA_memory %>%
+  filter(padj < 0.05) %>%
+  arrange(padj) %>%
+  slice_head(n = 15) %>%
+  mutate(pathway = gsub("^GOBP_", " ", pathway)) %>%
+  mutate(pathway = gsub("_", " ", pathway)) %>%
+  mutate(pathway = str_to_sentence(pathway)) %>%
+  mutate(pathway = factor(pathway, levels = pathway[order(NES)]))
+
+gsea_dot_memory <- ggplot(GSEA_plot_memory, aes(x = NES, y = pathway)) +
+  geom_point(aes(size = size, color = -log10(padj))) +
+  scale_color_viridis_c(option = "plasma", direction = -1, name = "Adjusted P-value") +
+  scale_size_continuous(name = "Gene set size", range = c(2, 8)) +
+  theme_bw(base_size = 12) +
+  theme(
+    axis.text.y = element_text(size = 12)
+  ) +
+  labs(
+    x = "Normalized Enrichment Score (NES)",
+    y = NULL,
+    title = "GSEA Pathway Enrichment Analysis - Memory B"
+  )
+
+ggsave("GSEA_dotplot_memory.png", plot = gsea_dot_memory, width = 9, height = 5, dpi = 300)
+print(gsea_dot_memory)
+
+## up regulated genes Memory B ====
+if (nrow(up_memory) > 0) {
+  up_memory <- arrange(up_memory, desc(avg_log2FC))
+  rank_up_memory <- up_memory$avg_log2FC
+  names(rank_up_memory) <- up_memory$gene_symbols
+  
+  upGSEA_memory <- fgsea(pathways = gsets, 
+                         stats = rank_up_memory,
+                         minSize = 10,
+                         maxSize = 500,
+                         scoreType = "pos"
+  )
+}
+
+## down regulated genes Memory B ====
+if (nrow(down_memory) > 0) {
+  down_memory <- arrange(down_memory, desc(avg_log2FC))
+  rank_down_memory <- down_memory$avg_log2FC
+  names(rank_down_memory) <- down_memory$gene_symbols
+  
+  downGSEA_memory <- fgsea(pathways = gsets, 
+                           stats = rank_down_memory,
+                           minSize = 10,
+                           maxSize = 500,
+                           scoreType = "neg"
+  )
+}
+
+# Naive B cells ====
+
+write_xlsx(DEnaive, "DEnaive.xlsx")
+
+## Volcano plot Naive B ====
+t <- DEnaive
+t <- subset(t, !(gene_symbols %in% c("ESR1", "ESR2")))
+t$diffexpressed <- "NO"
+t$diffexpressed[t$avg_log2FC > 0 & t$p_val_adj < 0.05] <- "UP"
+t$diffexpressed[t$avg_log2FC < 0 & t$p_val_adj < 0.05] <- "DOWN"
+t$log10 <- (-log10(t$p_val_adj))
+
+vulcano_plot_naive <- ggplot(t, aes(x = avg_log2FC, y = -log10(p_val_adj), col = diffexpressed)) +
+  geom_vline(xintercept = 0, col = "gray", linetype = 'dashed') +
+  geom_hline(yintercept = -log10(0.05), col = "gray", linetype = 'dashed') + 
+  geom_point(size = 2) +
+  geom_text_repel(
+    data = t %>% filter(diffexpressed != "NO") %>% arrange(p_val_adj) %>% head(15),
+    aes(label = gene_symbols),          
+    color = "black",
+    size = 4,
+    max.overlaps = Inf,            
+    box.padding = 0.4,
+    segment.color = "gray50"
+  ) +
+  scale_color_manual(values = c("blue", "grey", "red"),
+                     labels = c("Downregulated", 
+                                "No-significance",
+                                "Upregulated")) +
+  theme_bw() +
+  labs(
+    title = "Naive B Cells",
+    x = "Log2FC",
+    y = "-Log10 (Pvalue adj)",
+    col = "Differentially Expressed Genes"
+  ) +
+  theme(
+    axis.title = element_text(size = 12),
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 12)
+  )
+
+ggsave("volcano_plot_naive.png", plot = vulcano_plot_naive, width = 7, height = 6, dpi = 500)
+print(vulcano_plot_naive)
+
+## Enrichr analysis Naive B ==== 
+DEnaive2 <- DEnaive %>% filter(p_val_adj < 0.05)
+DEnaive2$diffexpressed[DEnaive2$avg_log2FC > 0] <- "UP"
+DEnaive2$diffexpressed[DEnaive2$avg_log2FC < 0] <- "DOWN"
+
+up_naive <- subset(DEnaive2, DEnaive2$diffexpressed == "UP")
+down_naive <- subset(DEnaive2, DEnaive2$diffexpressed == "DOWN")
+
+write.csv(up_naive, "up_genes_naive.csv")
+writexl::write_xlsx(up_naive, "up_genes_naive.xlsx")
+write.csv(down_naive, "down_genes_naive.csv")
+writexl::write_xlsx(down_naive, "down_genes_naive.xlsx")
+
+setEnrichrSite("Enrichr")
+dbs <- c("ChEA_2022", "TRRUST_Transcription_Factors_2019", "ENCODE_and_ChEA_Consensus_TFs_from_ChIP-X", "GO_Biological_Process_2026", "miRTarBase_2017")
+
+plot_naive <- data.frame()
+
+if (nrow(up_naive) > 0) {
+  naiveup <- up_naive$gene_symbols
+  enrichup_naive <- enrichr(naiveup, dbs)
+  write_xlsx(enrichup_naive, "enrichupNaive.xlsx")
+  
+  plotup_naive <- enrichup_naive[["GO_Biological_Process_2026"]] %>% 
+    arrange(Adjusted.P.value) %>% 
+    slice_head(n = 10) %>%
+    separate(Overlap, into = c("Count", "Total"), sep = "/", convert = TRUE) %>%
+    mutate(
+      GeneRatio  = Count / Total,
+      neglog10p  = -log10(`Adjusted.P.value`),
+      Term       = factor(Term, levels = rev(Term)),
+      status     = "Upregulated genes"
+    )
+  plot_naive <- rbind(plot_naive, plotup_naive)
+}
+
+if (nrow(down_naive) > 0) {
+  naivedown <- down_naive$gene_symbols
+  enrichdown_naive <- enrichr(naivedown, dbs)
+  write_xlsx(enrichdown_naive, "enrichdownNaive.xlsx")
+  
+  plotdown_naive <- enrichdown_naive[["GO_Biological_Process_2026"]] %>% 
+    arrange(Adjusted.P.value) %>% 
+    slice_head(n = 10) %>%
+    separate(Overlap, into = c("Count", "Total"), sep = "/", convert = TRUE) %>%
+    mutate(
+      GeneRatio  = Count / Total,
+      neglog10p  = -log10(`Adjusted.P.value`),
+      Term       = factor(Term, levels = rev(Term)),
+      status     = "Downregulated genes"
+    )
+  plot_naive <- rbind(plot_naive, plotdown_naive)
+}
+
+if (nrow(DEnaive2) > 0) {
+  naive_all <- DEnaive2$gene_symbols
+  enrich_naive <- enrichr(naive_all, dbs)
+}
+
+## Dotplot Naive B ====
+if (nrow(plot_naive) > 0) {
+  plot_naive$status <- factor(plot_naive$status, levels = c("Upregulated genes", "Downregulated genes"))
+  
+  plot_naive <- plot_naive %>%
+    mutate(Term = gsub("\\s*\\([^()]*\\)$", "", Term)) %>%
+    arrange(
+      factor(status, levels = c("Downregulated genes", "Upregulated genes")),
+      neglog10p
+    ) %>%
+    mutate(
+      Term = factor(Term, levels = unique(Term))
+    )
+  
+  go_plot_naive <- ggplot(plot_naive, aes(GeneRatio, Term)) +
+    geom_point(aes(size = Count,
+                   color = neglog10p)) +
+    scale_color_viridis_c(option = "plasma", 
+                          direction = -1, 
+                          name = "-log10(Adjusted P.value)") +
+    scale_size_continuous(name = "Count",
+                          range = c(3, 9)) +
+    facet_wrap(vars(status)) +
+    labs(
+      x = "Gene Ratio",
+      y = NULL,
+      title = "GO Enrichment analysis - Naive B"
+    ) +
+    theme_bw(base_size = 12) + 
+    theme(
+      axis.text.y = element_text(size = 12)
+    )
+  
+  ggsave("GO_dotplot_naive.png", plot = go_plot_naive, width = 9, height = 4.5, dpi = 300)
+  print(go_plot_naive)
+}
+
+## GSEA analysis Naive B ==== 
+gsets <- msigdbr(species = "Homo sapiens", 
+                 collection = "C5", 
+                 subcollection = "GO:BP"
+)
+gsets <- gsets %>%
+  split(x = .$gene_symbol, f = .$gs_name)
+
+DEnaive_gsea <- subset(DEnaive, !(gene_symbols %in% c("ESR1", "ESR2")))
+DEnaive_gsea <- arrange(DEnaive_gsea, desc(avg_log2FC))
+ranks_naive <- DEnaive_gsea$avg_log2FC
+names(ranks_naive) <- DEnaive_gsea$gene_symbols
+
+GSEA_naive <- fgsea(pathways = gsets, 
+                    stats = ranks_naive,
+                    minSize = 10,
+                    maxSize = 500
+)
+library(data.table)
+fwrite(GSEA_naive, file = "GSEA_naive.tsv", sep = "\t", sep2 = c(" ", " ", " "))
+
+topPathwaysUp <- GSEA_naive[NES > 0][head(order(padj), n = 5), pathway]
+topPathwaysDown <- GSEA_naive[NES < 0][head(order(padj), n = 5), pathway]
+topPathways <- c(topPathwaysUp, rev(topPathwaysDown))
+plotGseaTable(gsets[topPathways], ranks_naive, GSEA_naive, gseaParam = 0.5)
+
+## Dotplot Naive B ====
+library(stringr)
+
+GSEA_plot_naive <- GSEA_naive %>%
+  filter(padj < 0.05) %>%
+  arrange(padj) %>%
+  slice_head(n = 15) %>%
+  mutate(pathway = gsub("^GOBP_", " ", pathway)) %>%
+  mutate(pathway = gsub("_", " ", pathway)) %>%
+  mutate(pathway = str_to_sentence(pathway)) %>%
+  mutate(pathway = factor(pathway, levels = pathway[order(NES)]))
+
+gsea_dot_naive <- ggplot(GSEA_plot_naive, aes(x = NES, y = pathway)) +
+  geom_point(aes(size = size, color = -log10(padj))) +
+  scale_color_viridis_c(option = "plasma", direction = -1, name = "Adjusted P-value") +
+  scale_size_continuous(name = "Gene set size", range = c(2, 8)) +
+  theme_bw(base_size = 12) +
+  theme(
+    axis.text.y = element_text(size = 12)
+  ) +
+  labs(
+    x = "Normalized Enrichment Score (NES)",
+    y = NULL,
+    title = "GSEA Pathway Enrichment Analysis - Naive B"
+  )
+
+ggsave("GSEA_dotplot_naive.png", plot = gsea_dot_naive, width = 9, height = 5, dpi = 300)
+print(gsea_dot_naive)
+
+## up regulated genes Naive B ====
+if (nrow(up_naive) > 0) {
+  up_naive <- arrange(up_naive, desc(avg_log2FC))
+  rank_up_naive <- up_naive$avg_log2FC
+  names(rank_up_naive) <- up_naive$gene_symbols
+  
+  upGSEA_naive <- fgsea(pathways = gsets, 
+                        stats = rank_up_naive,
+                        minSize = 10,
+                        maxSize = 500,
+                        scoreType = "pos"
+  )
+}
+
+## down regulated genes Naive B ====
+if (nrow(down_naive) > 0) {
+  down_naive <- arrange(down_naive, desc(avg_log2FC))
+  rank_down_naive <- down_naive$avg_log2FC
+  names(rank_down_naive) <- down_naive$gene_symbols
+  
+  downGSEA_naive <- fgsea(pathways = gsets, 
+                          stats = rank_down_naive,
+                          minSize = 10,
+                          maxSize = 500,
+                          scoreType = "neg"
+  )
+}
+
+install.packages(c("dplyr", "tidyr", "writexl"))
+library(dplyr)
+library(tidyr)
+library(writexl)
+
+#Combined All_Bcell_Subtypes_DGE.xlsx ====
+saveRDS(DEIgA,"DEIgA.rds")
+saveRDS(DEIgG,"DEIgG.rds")
+saveRDS(DEIgM,"DEIgM.rds")
+saveRDS(DEmemory,"DEmemory.rds")
+saveRDS(DEnaive,  "DEnaive.rds")
+DEIgA <- readRDS("DEIgA.rds")
+DEIgG <- readRDS("DEIgG.rds")
+DEIgM <- readRDS("DEIgM.rds")
+DEmemory <- readRDS("DEmemory.rds")
+DEnaive  <- readRDS("DEnaive.rds")
+
+DEgenes <- rbind(DEIgA, DEIgG, DEIgM, DEnaive, DEmemory)
+
+DEgenes_wide <- pivot_wider(
+  DEgenes,
+  names_from  = cell_type,
+  values_from = c(p_val, avg_log2FC, pct.1, pct.2, p_val_adj)
+) 
+
+DEG_summary <- DEgenes_wide %>%
+  filter(
+    p_val_adj_IgA < 0.05 | p_val_adj_IgG < 0.05 | p_val_adj_IgM < 0.05 |
+      `p_val_adj_memory B cell` < 0.05 | `p_val_adj_naive B cell` < 0.05
+  ) %>%
+  select(
+    genes,
+    gene_symbols,
+    starts_with("avg_log2FC_"),
+    starts_with("p_val_"),
+    starts_with("p_val_adj_")
+  )
+
+write_xlsx(
+  list(
+    "Significant_Summary" = DEG_summary,
+    "All_Genes_Wide"      = DEgenes_wide,
+    "IgA_Plasma"          = DEIgA,
+    "IgG_Plasma"          = DEIgG,
+    "IgM_Plasma"          = DEIgM,
+    "Memory_B"            = DEmemory,
+    "Naive_B"             = DEnaive
+  ),
+  path = "All_Bcell_Subtypes_DGE.xlsx"
+)
 
 
